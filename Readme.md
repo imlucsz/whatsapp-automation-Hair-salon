@@ -28,7 +28,7 @@ Aplicacao Flask que automatiza o atendimento de uma barbearia pelo WhatsApp usan
 ### 1. Clone o repositorio
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
+git clone <https://github.com/imlucsz/whatsapp-automation-Hair-salon.git>
 cd whatsapp-automation-Hair-salon
 ```
 
