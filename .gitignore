@@ -1,0 +1,50 @@
+# Ambientes virtuais
+venv/
+.venv/
+env/
+.env/
+
+# Variaveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+credentials.json
+*.pem
+*.key
+
+# Artefatos do Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.so
+*.egg-info/
+build/
+dist/
+wheels/
+
+# Testes, cobertura e caches de ferramentas
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.cache/
+
+# Logs e dados locais
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Configuracoes e metadados de IDE
+.vscode/
+.idea/
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,10 @@
+flask
+twilio
+pymongo
+dnspython
+gunicorn
+python-dotenv
+pytz
+openpyxl
+gspread
+google-api-python-client
