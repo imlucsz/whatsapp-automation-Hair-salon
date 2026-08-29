@@ -147,12 +147,17 @@ class MessageManager:
     @staticmethod
     def get_invalid_service_message():
         """Mensagem de serviço inválido"""
-        return "Serviço inválido. Escolha um número de 1 a 5."
+        return "Serviço inválido. Digite um número de 1 a 5 ou envie ? para ver os serviços novamente."
 
     @staticmethod
     def get_invalid_day_message():
         """Mensagem de dia inválido"""
         return "Dia inválido. Escolha um dia disponível."
+
+    @staticmethod
+    def get_missing_day_message():
+        """Mensagem quando o dia não foi informado"""
+        return "Dia não informado. Escolha um dia disponível."
 
     @staticmethod
     def get_invalid_time_message():
@@ -165,14 +170,29 @@ class MessageManager:
         return "Esse horário não está disponível, escolha um dos listados acima ✅."
 
     @staticmethod
+    def get_unavailable_time_message():
+        """Alias para mensagem de horário não disponível"""
+        return MessageManager.get_time_not_available_message()
+
+    @staticmethod
     def get_time_occupied_message():
         """Mensagem de horário ocupado"""
         return "Esse horário já está ocupado. Por favor, escolha outro horário."
 
     @staticmethod
+    def get_occupied_time_message():
+        """Alias para mensagem de horário ocupado"""
+        return MessageManager.get_time_occupied_message()
+
+    @staticmethod
     def get_time_passed_message():
         """Mensagem de horário já passou"""
         return "Esse horário já passou. Por favor, escolha outro horário."
+
+    @staticmethod
+    def get_past_time_message():
+        """Alias para mensagem de horário já passado"""
+        return MessageManager.get_time_passed_message()
 
     @staticmethod
     def get_finalized_message():
@@ -183,7 +203,7 @@ class MessageManager:
     def get_banned_message():
         """Mensagem para usuário banido"""
         return ( "⚠️ Você está impedido de utilizar nossos serviços. Para mais informações, entre em contato com a administração. Zero tolerância a maus comportamentos!🚫 \n\n"
-        "\n\n  caso tenha sido banido injustamente, clique aqui: https://wa.me/5511947665288?text=Ol%C3%A1%21%20Fui%20banido%20injustamente%2C%20poder%C3%ADamos%20conversar%3F"
+        "\n\n  caso tenha sido banido injustamente, clique aqui: https://wa.me/   numero do adm    8?text=Ol%C3%A1%21%20Fui%20banido%20injustamente%2C%20poder%C3%ADamos%20conversar%3F"
         )
     @staticmethod
     def get_error_message():

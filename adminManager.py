@@ -3,6 +3,7 @@ from twilio.twiml.messaging_response import MessagingResponse
 from datetime import datetime
 import re
 from BarbeariaDB import BarbeariaDB
+from constants import PREÇOS_SERVICOS
 
 class AdminManager:
     def __init__(self, sheet_render, admins=None, twilio_client=None):
@@ -13,14 +14,9 @@ class AdminManager:
         self.db = BarbeariaDB()
         self.twilio_client = twilio_client
 
-        # Mapeamento de serviços para valores
-        self.precos_servicos = {
-            "Corte de cabelo": 35.00,
-            "Pezinho": 10.00,
-            "Sobrancelha": 5.00,
-            "Luzes": 40.00,
-            "Relaxamento": 35.00
-        }
+        # Mesma tabela de preços usada no fluxo do cliente (constants.py),
+        # pra evitar que os dois valores fiquem desatualizados um em relação ao outro
+        self.precos_servicos = PREÇOS_SERVICOS
         
 
 
@@ -330,8 +326,13 @@ class AdminManager:
 
     def handle_clear_database(self, res, password):
         """Limpa todas as tabelas do banco de dados se a senha estiver correta"""
-        CORRECT_PASSWORD = "4766"
-        if password == CORRECT_PASSWORD:
+        correct_password = os.getenv("ADMIN_CLEAR_DB_PASSWORD")
+
+        if not correct_password:
+            res.message("❌ Configuração de segurança ausente. Defina ADMIN_CLEAR_DB_PASSWORD no arquivo .env.")
+            return res
+
+        if password == correct_password:
             try:
                 self.db.clear_all_tables()
                 res.message("✅ Banco de dados limpo com sucesso.")

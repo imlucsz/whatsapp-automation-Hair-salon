@@ -1,3 +1,4 @@
+import json
 import gspread
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
@@ -10,11 +11,28 @@ importlib.invalidate_caches()
 
 class GoogleSheetsManager:
     def __init__(self, credentials_file=None):
-        credentials_file = credentials_file or os.getenv('GOOGLE_SHEETS_CREDENTIALS_FILE', 'credentials.json')
         self.scope = ['https://www.googleapis.com/auth/spreadsheets']
-        self.creds = Credentials.from_service_account_file(credentials_file, scopes=self.scope)
+        self.creds = self._load_credentials(credentials_file)
         self.client = gspread.authorize(self.creds)
         self.service = build('sheets', 'v4', credentials=self.creds)
+
+    def _load_credentials(self, credentials_file=None):
+        credentials_json = os.getenv('GOOGLE_SHEETS_CREDENTIALS_JSON')
+        if credentials_json:
+            try:
+                info = json.loads(credentials_json)
+                return Credentials.from_service_account_info(info, scopes=self.scope)
+            except Exception as exc:
+                raise ValueError(f"GOOGLE_SHEETS_CREDENTIALS_JSON inválido: {exc}") from exc
+
+        credentials_file = credentials_file or os.getenv('GOOGLE_SHEETS_CREDENTIALS_FILE', 'credentials.json')
+        if not credentials_file or not os.path.exists(credentials_file):
+            raise FileNotFoundError(
+                "Credenciais do Google Sheets não encontradas. Defina GOOGLE_SHEETS_CREDENTIALS_JSON "
+                "ou GOOGLE_SHEETS_CREDENTIALS_FILE no .env."
+            )
+
+        return Credentials.from_service_account_file(credentials_file, scopes=self.scope)
 
     def apply_table_formatting(self, spreadsheet_id, sheet_id, num_rows, num_cols):
         """Aplica formatação avançada para simular tabela no Google Sheets"""

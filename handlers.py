@@ -14,6 +14,10 @@ def handle_main_menu(res, user_state, option, profile_name):
         user_state["status"] = "choose-service"
         return send_services_menu(res)
     elif option == 2:
+        user_state["status"] = "main"
+        res.message("📋 Para cancelar um agendamento, fale com a administração ou aguarde o atendimento do bot para confirmar o cancelamento.")
+        return res
+    elif option == 3:
         user_state["status"] = "finalized"
         res.message(message_manager.get_finalized_message())
         return res
@@ -27,8 +31,14 @@ def handle_service_choice(res, user_state, text):
         user_state["status"] = "main"
         return send_welcome_message(res, user_state["ProfileName"])
 
-    if text in SERVICOS:
-        servico = SERVICOS[text]
+    entrada = str(text).strip().lower()
+    ajuda = {"?", "help", "ajuda", "menu", "serviços", "servicos", "listar"}
+    if entrada in ajuda:
+        return send_services_menu(res)
+
+    if entrada in {k.lower() for k in SERVICOS}:
+        codigo = next(k for k in SERVICOS if k.lower() == entrada)
+        servico = SERVICOS[codigo]
         user_state["choosen_service"] = servico
         if servico == "Corte de cabelo":
             user_state["status"] = "choose-cut"
@@ -37,9 +47,22 @@ def handle_service_choice(res, user_state, text):
             user_state["status"] = "aguardando_dia"
             res.message(message_manager.get_day_selection_message())
             return res
-    else:
-        res.message(message_manager.get_invalid_service_message())
-        return res
+
+    nomes_servicos = {v.lower(): k for k, v in SERVICOS.items()}
+    if entrada in nomes_servicos:
+        codigo = nomes_servicos[entrada]
+        servico = SERVICOS[codigo]
+        user_state["choosen_service"] = servico
+        if servico == "Corte de cabelo":
+            user_state["status"] = "choose-cut"
+            return send_cut_options(res)
+        else:
+            user_state["status"] = "aguardando_dia"
+            res.message(message_manager.get_day_selection_message())
+            return res
+
+    res.message(message_manager.get_invalid_service_message())
+    return res
 
 @log_error
 def handle_cut_choice(res, user_state, text):
@@ -59,6 +82,22 @@ def handle_cut_choice(res, user_state, text):
     else:
         res.message(message_manager.get_invalid_cut_option_message())
         return res
+
+@log_error
+def handle_custom_cut(res, user_state, text):
+    if text == "0":
+        user_state["status"] = "main"
+        return send_welcome_message(res, user_state["ProfileName"])
+
+    corte_personalizado = text.strip()
+    if not corte_personalizado:
+        res.message("Por favor, digite o nome do corte desejado ou 0 para voltar.")
+        return res
+
+    user_state["choosen_cut"] = corte_personalizado
+    user_state["status"] = "aguardando_dia"
+    res.message(message_manager.get_day_selection_message())
+    return res
 
 @log_error
 def handle_dia_escolhido(res, user_state, text):
@@ -93,7 +132,7 @@ def send_services_menu(res):
         "5️⃣ 💆🏻‍♂️ *Relaxamento* — R$ 35,00\n\n"
         "──────────────\n"
         "💬 Para agendar, digite o número do serviço desejado."
-    ).media("https://i.ibb.co/9mskksbd/UoH82KP.jpg")
+    )
     return res
 
 @log_error
@@ -229,14 +268,15 @@ def confirmar_agendamento(res, user_state, dia_escolhido, horario_escolhido):
         tipo_corte=tipo_corte,
         horario=horario_escolhido,
         dia_semana=DAY_SHEET[dia_escolhido],
-        status="confirmado"
+        status="confirmado",
+        valor=PREÇOS_SERVICOS.get(servico, 0.0)
     )
 
     if success:
         print(f"DEBUG: Agendamento BEM-SUCEDIDO para {number} - deletando estado")
         res.message(message_manager.get_confirmation_message(dia_escolhido, horario_escolhido, servico, tipo_corte))
         user_state["status"] = "finalized"
-        db.delete_user_state(number)
+        db.reset_user_state(number)
     else:
         print(f"DEBUG: Agendamento FALHOU para {number} - estado mantido")
         res.message("❌ Erro ao confirmar agendamento. Tente novamente mais tarde.")

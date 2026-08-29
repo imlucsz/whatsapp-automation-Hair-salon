@@ -13,7 +13,7 @@ SAO_PAULO_TZ = pytz.timezone("America/Sao_Paulo")
 class BarbeariaDB:
     def __init__(self, uri=None):
         if uri is None:
-            uri = os.getenv('MONGO_URI')
+            uri = os.getenv('MONGODB_URI') or os.getenv('MONGO_URI')
         self.client = MongoClient(uri)
         self.db = self.client['barbearia']
         self.users = self.db['users']
@@ -247,6 +247,15 @@ class BarbeariaDB:
             return True
         except Exception as e:
             print(f"Erro ao deletar estado do usuário: {e}")
+            return False
+
+    def reset_user_state(self, numero):
+        """Reseta a sessão do usuário para o estado inicial / sem estado."""
+        try:
+            self.users.delete_one({'numero': numero})
+            return True
+        except Exception as e:
+            print(f"Erro ao resetar estado do usuário: {e}")
             return False
 
     def remover_agendamentos_por_numero(self, numero):

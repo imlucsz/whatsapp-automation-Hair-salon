@@ -11,10 +11,10 @@ from BarbeariaDB import BarbeariaDB
 from google_sheets import *
 from messages import MessageManager
 from constants import *
-from utils import log_error, check_ban, normalizar_numero
+from utils import log_error, normalizar_numero
 from handlers import (
     handle_main_menu, handle_service_choice, handle_cut_choice, handle_dia_escolhido,
-    send_welcome_message,handle_horario_escolhido
+    send_welcome_message, handle_horario_escolhido, handle_custom_cut
 )
 
 import importlib
@@ -37,17 +37,10 @@ spreadsheet_id = os.getenv('GOOGLE_SHEETS_ID')
 sheetRender = SheetRender(db, spreadsheet_id=spreadsheet_id)
 
 admin_manager = AdminManager(sheetRender, admins=[
-    "+5511999999999",  
-    "+5511999999999",  #defina o número do administrador aqui
-    "+5511988888888"   
+    "+5511949449900"  
 ], twilio_client=twilio_client)
 
 message_manager = MessageManager()
-
-
-check_ban = check_ban(db)
-
-
 
 
 # ============ ROTA PRINCIPAL ============
@@ -58,6 +51,7 @@ def reply():
     number = request.form.get("From", "").replace("whatsapp:", "")
     number = normalizar_numero(number)
     profile_name = request.form.get("ProfileName") or "Cliente"
+    message_sid = request.form.get("MessageSid") or request.form.get("SmsMessageSid")
 
     # 🔥 LOGS DETALHADOS
     print(f"🎯🎯🎯 NOVA MENSAGEM RECEBIDA 🎯🎯🎯")
@@ -67,23 +61,34 @@ def reply():
 
     res = MessagingResponse()
 
-   
     user_state = db.get_user_state(number)
-    if not user_state:
+
+  
+    if user_state and message_sid and user_state.get("last_message_sid") == message_sid:
+        print(f"🔁 MENSAGEM DUPLICADA (retry do Twilio) IGNORADA: {message_sid}")
+        return str(MessagingResponse())
+
+    if not user_state or user_state.get("status") in ("finalized", "start", "welcome", "none", None):
+        if user_state:
+            db.reset_user_state(number)
         user_state = {
             "number": number,
             "ProfileName": profile_name,
             "channel": "whatsapp",
             "status": "main",
-            "messages": []
+            "messages": [],
+            "last_message_sid": message_sid
         }
         db.save_user_state(number, user_state)
+        print(f"👋 USUÁRIO SEM ESTADO / FINALIZADO: {number}. ENVIANDO WELCOME")
+        response = send_welcome_message(res, profile_name)
+        return str(response)
 
     status = user_state.get("status", "main")
     print(f"🔍 DEBUG: Status atual: '{status}', Texto recebido: '{text}'")
 
     # 🔥 VALIDAÇÃO DO ESTADO
-    valid_statuses = ["main", "choose-service", "choose-cut", "aguardando_dia", "aguardando_horario", "finalized"]
+    valid_statuses = ["main", "choose-service", "choose-cut", "custom_cut", "aguardando_dia", "aguardando_horario", "finalized"]
     if status not in valid_statuses:
         print(f"⚠️ ESTADO INVÁLIDO: {status}. RESETANDO PARA 'main'")
         user_state["status"] = "main"
@@ -100,18 +105,17 @@ def reply():
         print(f"🚫 USUÁRIO BANIDO: {number} - SILÊNCIO TOTAL")
         return str(res)  # Retorno vazio = zero custo
 
-    if text == "4766":
-        return str(sheetRender.serve_sheet(res))
-
     # 🔥🔥🔥 TRATAMENTO DE MENSAGENS VAZIAS 🔥🔥🔥
     if text == "" or text is None:
         print("🎯 MENSAGEM VAZIA DETECTADA - ENVIANDO MENU PRINCIPAL")
         user_state["status"] = "main"
+        user_state["last_message_sid"] = message_sid
         db.save_user_state(number, user_state)
         return str(send_welcome_message(res, profile_name))
 
     if text == "0":
         user_state["status"] = "main"
+        user_state["last_message_sid"] = message_sid
         db.save_user_state(number, user_state)
         return str(send_welcome_message(res, profile_name))
 
@@ -130,6 +134,9 @@ def reply():
     elif status == "choose-cut":
         response = handle_cut_choice(res, user_state, text)
 
+    elif status == "custom_cut":
+        response = handle_custom_cut(res, user_state, text)
+
     elif status == "aguardando_dia":
         response = handle_dia_escolhido(res, user_state, text)
 
@@ -147,8 +154,12 @@ def reply():
         response = send_welcome_message(res, profile_name)
 
     # Save user state
-    if user_state.get("status") != "finalized":
+    if user_state.get("status") == "finalized":
+        db.reset_user_state(number)
+        print(f"🧹 ESTADO RESETADO PARA {number} APÓS FINALIZAÇÃO")
+    else:
         user_state["messages"].append({"text": text, "date": datetime.now(pytz.timezone("Brazil/East"))})
+        user_state["last_message_sid"] = message_sid
         db.save_user_state(number, user_state)
 
     print(f"✅ RESPOSTA ENVIADA | Novo estado: {user_state.get('status')}")

@@ -54,13 +54,16 @@ def proximo_dia_util(dia_nome):
     return hoje if dias_a_mais == 0 else hoje + timedelta(days=dias_a_mais)
 
 def get_available_days():
-    """Retorna lista de dias disponíveis para agendamento"""
+    """Retorna lista de dias disponíveis para agendamento.
+    Se não sobrar nenhum dia útil na semana atual (ex: hoje é domingo),
+    mostra a semana inteira que vem, em vez de retornar lista vazia."""
     agora = datetime.now(SAO_PAULO_TZ)
     hoje_weekday = agora.weekday()
 
     dias_map = {"segunda": 0, "terça": 1, "quinta": 3, "sexta": 4, "sábado": 5}
-    available = []
-    for dia, wd in dias_map.items():
-        if wd >= hoje_weekday:
-            available.append(dia)
+    available = [dia for dia, wd in dias_map.items() if wd >= hoje_weekday]
+
+    if not available:
+        available = list(dias_map.keys())
+
     return available
