@@ -14,6 +14,53 @@ Aplicacao Flask que automatiza o atendimento de uma barbearia pelo WhatsApp usan
 - Controle da janela de atendimento de 24 horas e otimizacao de custos.
 - Endpoint Flask para receber webhooks do Twilio.
 
+## Fluxo do bot e telas do WhatsApp
+
+Abaixo estao os principais momentos do fluxo do cliente, organizados na ordem em que o atendimento acontece. Os elementos do painel administrativo e da planilha ficam no final, para manter a narrativa mais natural do uso do bot.
+
+### 1) Boas-vindas
+
+![Welcome do bot](https://i.imgur.com/18noUAv.png)
+
+### 2) Cardapio de servicos
+
+![Cardapio de servicos](https://i.imgur.com/NtIAk5Y.png)
+
+### 3) Escolha do tipo de corte
+
+![Escolha do tipo de corte](https://i.imgur.com/0U68xm8.png)
+
+### 4) Escolha do dia e horario
+
+![Escolha do dia e horario](https://i.imgur.com/bCVudrk.png)
+
+### 5) Confirmacao do agendamento
+
+![Agendamento confirmado](https://i.imgur.com/8zGoCBQ.png)
+
+### 6) Painel administrativo
+
+![Painel administrativo](https://i.imgur.com/LTcURv1.png)
+
+### 7) Planilha de exemplo exportada
+
+![Planilha de exemplo](https://i.imgur.com/rtiWIP4.png)
+
+---
+
+## Visao geral do fluxo
+
+O bot segue um fluxo conversacional simples e objetivo:
+
+1. Cliente entra no atendimento e recebe a mensagem de boas-vindas.
+2. Seleciona um servico no cardapio.
+3. Se for corte de cabelo, escolhe o tipo de corte.
+4. Escolhe o dia da semana e o horario disponivel.
+5. Confirma o agendamento e recebe a mensagem final.
+6. O administrador pode gerenciar agendamentos, banimentos e exportar dados para a planilha.
+
+---
+
 ## Requisitos
 
 - Python 3.10 ou superior.
